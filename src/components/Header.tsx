@@ -2,9 +2,11 @@ import { useState, useEffect } from 'react';
 
 interface HeaderProps {
   onBookClick: () => void;
+  currentPage: 'home' | 'precos';
+  onNavigate: (page: 'home' | 'precos') => void;
 }
 
-export default function Header({ onBookClick }: HeaderProps) {
+export default function Header({ onBookClick, currentPage, onNavigate }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -14,13 +16,32 @@ export default function Header({ onBookClick }: HeaderProps) {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  const closeMenu = () => setMenuOpen(false);
+
+  const goHome = (hash?: string) => {
+    onNavigate('home');
+    closeMenu();
+    if (hash) {
+      setTimeout(() => {
+        document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   return (
+    <>
+    {menuOpen && <div className="nav-backdrop" onClick={closeMenu} />}
     <header className={`header ${scrolled ? 'scrolled' : ''}`}>
       <div className="container header-inner">
-        <a href="#" className="logo">
+        <button className="logo" onClick={() => goHome()} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
           <div className="logo-icon">🐾</div>
-          <div className="logo-text">Pet<span>Shop</span></div>
-        </a>
+          <div className="logo-text-wrap">
+            <span className="logo-name">Pet <span className="logo-name-accent">Sister</span></span>
+            <span className="logo-sub">Potinhas Bauru</span>
+          </div>
+        </button>
 
         <div
           className="mobile-toggle"
@@ -34,16 +55,24 @@ export default function Header({ onBookClick }: HeaderProps) {
 
         <nav className={`nav ${menuOpen ? 'open' : ''}`}>
           <ul className="nav-links">
-            <li><a href="#inicio" onClick={() => setMenuOpen(false)}>Início</a></li>
-            <li><a href="#servicos" onClick={() => setMenuOpen(false)}>Serviços</a></li>
-            <li><a href="#pacotes" onClick={() => setMenuOpen(false)}>Pacotes</a></li>
-            <li><a href="#contato" onClick={() => setMenuOpen(false)}>Contato</a></li>
+            <li><button onClick={() => goHome('#inicio')}>Início</button></li>
+            <li><button onClick={() => goHome('#servicos')}>Serviços</button></li>
+            <li>
+              <button
+                onClick={() => { onNavigate('precos'); closeMenu(); window.scrollTo({ top: 0 }); }}
+                className={currentPage === 'precos' ? 'nav-active' : ''}
+              >
+                Preços
+              </button>
+            </li>
+            <li><button onClick={() => goHome('#contato')}>Contato</button></li>
           </ul>
-          <button className="btn btn-primary" onClick={() => { onBookClick(); setMenuOpen(false); }}>
+          <button className="btn btn-primary" onClick={() => { onBookClick(); closeMenu(); }}>
             📅 Agendar
           </button>
         </nav>
       </div>
     </header>
+    </>
   );
 }

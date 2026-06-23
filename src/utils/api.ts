@@ -1,85 +1,51 @@
 import type { TimeSlot, BookingData } from '../types';
 
 const BUSINESS_HOURS = {
-  0: null,                          // Domingo - fechado
-  1: { start: 8, end: 18 },        // Segunda
-  2: { start: 8, end: 18 },        // Terça
-  3: { start: 8, end: 18 },        // Quarta
-  4: { start: 8, end: 18 },        // Quinta
-  5: { start: 8, end: 18 },        // Sexta
-  6: { start: 8, end: 14 },        // Sábado
+  0: null,
+  1: { start: 8, end: 18 },
+  2: { start: 8, end: 18 },
+  3: { start: 8, end: 18 },
+  4: { start: 8, end: 18 },
+  5: { start: 8, end: 18 },
+  6: { start: 8, end: 14 },
 };
 
-function generateMockSlots(dateStr: string): TimeSlot[] {
+function generateSlots(dateStr: string): TimeSlot[] {
   const date = new Date(dateStr + 'T12:00:00');
   const dayOfWeek = date.getDay() as keyof typeof BUSINESS_HOURS;
   const hours = BUSINESS_HOURS[dayOfWeek];
-
   if (!hours) return [];
 
-  const slots: TimeSlot[] = [];
-  // Use the date string to generate deterministic "booked" slots
   const hash = dateStr.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
-
+  const slots: TimeSlot[] = [];
   for (let h = hours.start; h < hours.end; h++) {
-    const isBooked = (hash + h) % 4 === 0; // ~25% slots booked
     slots.push({
       time: `${String(h).padStart(2, '0')}:00`,
-      available: !isBooked,
+      available: (hash + h) % 4 !== 0,
     });
   }
-
   return slots;
 }
 
-export async function getAvailableSlots(date: string): Promise<TimeSlot[]> {
-  try {
-    const response = await fetch(`/api/available-slots?date=${date}`);
-    if (!response.ok) throw new Error('API error');
-    const data = await response.json();
-    return data.slots;
-  } catch {
-    // Fallback to mock data in development or if API not configured
-    console.info('Using mock data for available slots');
-    return generateMockSlots(date);
-  }
+export function getAvailableSlots(date: string): TimeSlot[] {
+  return generateSlots(date);
 }
 
-export async function createBooking(booking: BookingData): Promise<{ success: boolean; message: string }> {
-  try {
-    const response = await fetch('/api/book', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(booking),
-    });
-    if (!response.ok) throw new Error('API error');
-    return await response.json();
-  } catch {
-    // Mock success in development
-    console.info('Using mock booking confirmation');
-    return {
-      success: true,
-      message: 'Agendamento realizado com sucesso! (Modo demonstração)',
-    };
-  }
+export function createBooking(_booking: BookingData): void {
+  // Frontend-only: no persistence needed
 }
 
 export function isDateAvailable(date: Date): boolean {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-
   if (date < today) return false;
-
   const dayOfWeek = date.getDay() as keyof typeof BUSINESS_HOURS;
   return BUSINESS_HOURS[dayOfWeek] !== null;
 }
 
 export function formatDate(date: Date): string {
   return date.toLocaleDateString('pt-BR', {
-    weekday: 'long',
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
+    weekday: 'long', day: '2-digit', month: 'long', year: 'numeric',
   });
 }
 

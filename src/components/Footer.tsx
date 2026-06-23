@@ -6,7 +6,10 @@ export default function Footer() {
           <div className="footer-brand">
             <div className="logo">
               <div className="logo-icon">🐾</div>
-              <div className="logo-text">Pet<span style={{ color: '#FF6B35' }}>Shop</span></div>
+              <div className="logo-text-wrap">
+                <span className="logo-name">Pet <span className="logo-name-accent">Sister</span></span>
+                <span className="logo-sub">Potinhas Bauru</span>
+              </div>
             </div>
             <p>
               Cuidando do seu melhor amigo com carinho e profissionalismo.
@@ -44,7 +47,7 @@ export default function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} PetShop Agenda. Todos os direitos reservados.</span>
+          <span>© {new Date().getFullYear()} Pet Sister — Potinhas Bauru. Todos os direitos reservados.</span>
           <span>Feito com ❤️ para os pets</span>
         </div>
       </div>
