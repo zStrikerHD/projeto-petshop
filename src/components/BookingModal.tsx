@@ -56,8 +56,8 @@ export default function BookingModal({ selectedPackage, onClose }: BookingModalP
     if (!isDateAvailable(date)) return;
     setSelectedDate(date);
     setSelectedTime(null);
-    setSlots(getAvailableSlots(formatDateISO(date)));
     setStep('time');
+    getAvailableSlots(formatDateISO(date)).then(setSlots);
   };
 
   const handleTimeSelect = (time: string) => {

@@ -1,4 +1,5 @@
 import type { TimeSlot, BookingData } from '../types';
+import { APPS_SCRIPT_URL } from '../config';
 
 const BUSINESS_HOURS = {
   0: null,
@@ -10,13 +11,26 @@ const BUSINESS_HOURS = {
   6: { start: 8, end: 14 },
 };
 
-function generateSlots(dateStr: string): TimeSlot[] {
+function buildSlots(dateStr: string, bookedTimes: string[]): TimeSlot[] {
   const date = new Date(dateStr + 'T12:00:00');
   const dayOfWeek = date.getDay() as keyof typeof BUSINESS_HOURS;
   const hours = BUSINESS_HOURS[dayOfWeek];
   if (!hours) return [];
 
+  const slots: TimeSlot[] = [];
+  for (let h = hours.start; h < hours.end; h++) {
+    const time = `${String(h).padStart(2, '0')}:00`;
+    slots.push({ time, available: !bookedTimes.includes(time) });
+  }
+  return slots;
+}
+
+function mockSlots(dateStr: string): TimeSlot[] {
   const hash = dateStr.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
+  const date = new Date(dateStr + 'T12:00:00');
+  const dayOfWeek = date.getDay() as keyof typeof BUSINESS_HOURS;
+  const hours = BUSINESS_HOURS[dayOfWeek];
+  if (!hours) return [];
   const slots: TimeSlot[] = [];
   for (let h = hours.start; h < hours.end; h++) {
     slots.push({
@@ -27,12 +41,27 @@ function generateSlots(dateStr: string): TimeSlot[] {
   return slots;
 }
 
-export function getAvailableSlots(date: string): TimeSlot[] {
-  return generateSlots(date);
+export async function getAvailableSlots(date: string): Promise<TimeSlot[]> {
+  if (!APPS_SCRIPT_URL) return mockSlots(date);
+
+  try {
+    const res = await fetch(`${APPS_SCRIPT_URL}?date=${date}`, { redirect: 'follow' });
+    const data = await res.json();
+    return buildSlots(date, data.bookedTimes ?? []);
+  } catch {
+    return mockSlots(date);
+  }
 }
 
-export function createBooking(_booking: BookingData): void {
-  // Frontend-only: no persistence needed
+export async function createBooking(booking: BookingData): Promise<void> {
+  if (!APPS_SCRIPT_URL) return;
+
+  fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain' },
+    body: JSON.stringify(booking),
+  }).catch(console.error);
 }
 
 export function isDateAvailable(date: Date): boolean {
